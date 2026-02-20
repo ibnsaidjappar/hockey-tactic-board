@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Xokkey: Professional Taktik Doska v2.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617;
+            color: #f1f5f9;
+            touch-action: none;
+            overflow-x: hidden;
+        }
+        .rink-container {
+            background: #ffffff;
+            border-radius: 60px;
+            position: relative;
+            aspect-ratio: 2/1.1;
+            border: 8px solid #cbd5e1;
+            overflow: hidden;
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.05), 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+        /* Haqiqiy muz chizmalari */
+        .line-red { background: #ef4444; width: 4px; height: 100%; position: absolute; left: 50%; transform: translateX(-50%); }
+        .line-blue { background: #3b82f6; width: 6px; height: 100%; position: absolute; }
+        .goal-line { background: #ef4444; width: 2px; height: 100%; position: absolute; }
+        
+        .faceoff-circle {
+            position: absolute;
+            width: 15%;
+            height: 28%;
+            border: 2px solid #ef4444;
+            border-radius: 50%;
+        }
+        .center-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 15%;
+            height: 28%;
+            border: 3px solid #3b82f6;
+            border-radius: 50%;
+        }
+        .crease {
+            position: absolute;
+            width: 35px;
+            height: 70px;
+            background: rgba(186, 230, 253, 0.4);
+            border: 2px solid #ef4444;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .goal-net {
+            position: absolute;
+            width: 15px;
+            height: 40px;
+            background: #334155;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 5;
+            border-radius: 2px;
+        }
+
+        /* O'yinchi va Shayba figuralari */
+        .node {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            position: absolute;
+            z-index: 10;
+            user-select: none;
+            transition: left 0.6s cubic-bezier(0.23, 1, 0.32, 1), top 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .node:active { cursor: grabbing; z-index: 100; transition: none; }
+        
+        .player-node {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-weight: 900;
+            font-size: 11px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.4);
+        }
+        
+        .puck-node {
+            width: 18px;
+            height: 18px;
+            background: #000;
+            border-radius: 50%;
+            border: 2px solid #334155;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            font-size: 0;
+        }
+
+        .team-blue { background: #2563eb; color: white; }
+        .team-red { background: #dc2626; color: white; }
+        
+        .info-panel {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .btn-tactic {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.2s;
+        }
+        .btn-tactic:hover {
+            background: #3b82f6;
+            transform: translateX(4px);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-6 select-none">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-6 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+            <div>
+                <h1 class="text-2xl md:text-4xl font-black uppercase italic tracking-tighter text-white">Coach<span class="text-blue-500">Master</span> Pro</h1>
+                <p class="text-slate-400 text-sm">Animatsion taktik sxemalar va interaktiv shayba</p>
+            </div>
+            <div class="flex gap-2">
+                <div class="px-3 py-1 bg-slate-800 rounded-full flex items-center gap-2">
+                    <div class="w-3 h-3 bg-blue-600 rounded-full"></div>
+                    <span class="text-[10px] font-bold">MEZBON</span>
+                </div>
+                <div class="px-3 py-1 bg-slate-800 rounded-full flex items-center gap-2">
+                    <div class="w-3 h-3 bg-red-600 rounded-full"></div>
+                    <span class="text-[10px] font-bold">MEHMON</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 xl:grid-cols-4 gap-6">
+            <!-- Taktikalar Ro'yxati -->
+            <div class="xl:col-span-1 space-y-3">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Tayyor Sxemalar</h3>
+                <button onclick="applyTactic('powerplay')" class="btn-tactic w-full p-4 rounded-xl text-left flex items-center gap-3">
+                    <span class="text-xl">🏒</span>
+                    <div>
+                        <div class="font-bold text-sm">Power Play (5x4)</div>
+                        <div class="text-[10px] text-slate-400">Umbrella hujum sxemasi</div>
+                    </div>
+                </button>
+                <button onclick="applyTactic('boxdefense')" class="btn-tactic w-full p-4 rounded-xl text-left flex items-center gap-3">
+                    <span class="text-xl">🛡️</span>
+                    <div>
+                        <div class="font-bold text-sm">Box Defense</div>
+                        <div class="text-[10px] text-slate-400">Kamchilikda himoyalanish</div>
+                    </div>
+                </button>
+                <button onclick="applyTactic('breakout')" class="btn-tactic w-full p-4 rounded-xl text-left flex items-center gap-3">
+                    <span class="text-xl">🚀</span>
+                    <div>
+                        <div class="font-bold text-sm">Breakout</div>
+                        <div class="text-[10px] text-slate-400">Himoyadan hujumga chiqish</div>
+                    </div>
+                </button>
+                <button onclick="applyTactic('forecheck')" class="btn-tactic w-full p-4 rounded-xl text-left flex items-center gap-3">
+                    <span class="text-xl">🔥</span>
+                    <div>
+                        <div class="font-bold text-sm">1-2-2 Forecheck</div>
+                        <div class="text-[10px] text-slate-400">Raqib zonasida agressiv bosim</div>
+                    </div>
+                </button>
+                <button onclick="applyTactic('trap')" class="btn-tactic w-full p-4 rounded-xl text-left flex items-center gap-3">
+                    <span class="text-xl">🕸️</span>
+                    <div>
+                        <div class="font-bold text-sm">Neutral Zone Trap</div>
+                        <div class="text-[10px] text-slate-400">O'rta zonada tuzoq qurish</div>
+                    </div>
+                </button>
+                
+                <div class="pt-4 mt-4 border-t border-white/5">
+                    <button onclick="resetRink()" class="w-full py-3 bg-red-900/20 hover:bg-red-900/40 text-red-400 text-xs font-bold rounded-xl transition">
+                        Holatni Tiklash
+                    </button>
+                </div>
+            </div>
+
+            <!-- Muz Maydoni -->
+            <div class="xl:col-span-3">
+                <div class="rink-container" id="hockeyRink">
+                    <!-- Muz chizmalari -->
+                    <div class="line-red"></div>
+                    <div class="line-blue" style="left: 33%"></div>
+                    <div class="line-blue" style="right: 33%"></div>
+                    <div class="goal-line" style="left: 8%"></div>
+                    <div class="goal-line" style="right: 8%"></div>
+                    <div class="center-circle"></div>
+                    
+                    <div class="faceoff-circle" style="left: 12%; top: 15%;"></div>
+                    <div class="faceoff-circle" style="left: 12%; top: 57%;"></div>
+                    <div class="faceoff-circle" style="right: 12%; top: 15%;"></div>
+                    <div class="faceoff-circle" style="right: 12%; top: 57%;"></div>
+
+                    <div class="crease" style="left: 8%; border-radius: 0 40px 40px 0; border-left: none;"></div>
+                    <div class="crease" style="right: 8%; border-radius: 40px 0 0 40px; border-right: none;"></div>
+
+                    <!-- Darvozalar -->
+                    <div class="goal-net" style="left: 6.5%;"></div>
+                    <div class="goal-net" style="right: 6.5%;"></div>
+                    
+                    <!-- KO'K JAMOA -->
+                    <div id="B-G" class="node player-node team-blue" style="left: 10%; top: 46%;">G</div>
+                    <div id="B-LD" class="node player-node team-blue" style="left: 22%; top: 25%;">LD</div>
+                    <div id="B-RD" class="node player-node team-blue" style="left: 22%; top: 67%;">RD</div>
+                    <div id="B-C" class="node player-node team-blue" style="left: 42%; top: 46%;">C</div>
+                    <div id="B-LW" class="node player-node team-blue" style="left: 42%; top: 15%;">LW</div>
+                    <div id="B-RW" class="node player-node team-blue" style="left: 42%; top: 77%;">RW</div>
+
+                    <!-- QIZIL JAMOA -->
+                    <div id="R-G" class="node player-node team-red" style="right: 10%; top: 46%;">G</div>
+                    <div id="R-LD" class="node player-node team-red" style="right: 22%; top: 25%;">LD</div>
+                    <div id="R-RD" class="node player-node team-red" style="right: 22%; top: 67%;">RD</div>
+                    <div id="R-C" class="node player-node team-red" style="right: 42%; top: 46%;">C</div>
+                    <div id="R-LW" class="node player-node team-red" style="right: 42%; top: 15%;">LW</div>
+                    <div id="R-RW" class="node player-node team-red" style="right: 42%; top: 77%;">RW</div>
+
+                    <!-- SHAYBA -->
+                    <div id="puck" class="node puck-node" style="left: 50%; top: 50%;">P</div>
+                </div>
+                
+                <div class="mt-4 p-4 bg-slate-900/50 rounded-2xl flex items-center justify-between">
+                   <div id="tactic-desc" class="text-xs text-slate-400 italic font-medium">Sxemani tanlang...</div>
+                   <div class="flex gap-4">
+                       <span class="text-[10px] text-slate-600 flex items-center gap-1">● Suvratish mumkin</span>
+                       <span class="text-[10px] text-slate-600 flex items-center gap-1">● Avto-animatsiya</span>
+                   </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const nodes = document.querySelectorAll('.node');
+        const rink = document.getElementById('hockeyRink');
+        let activeNode = null;
+        let offset = { x: 0, y: 0 };
+
+        // Drag and Drop
+        nodes.forEach(node => {
+            node.addEventListener('mousedown', startDrag);
+            node.addEventListener('touchstart', startDrag, {passive: false});
+        });
+
+        function startDrag(e) {
+            e.preventDefault();
+            activeNode = this;
+            activeNode.style.transition = 'none'; // Suvrayotganda animatsiyani o'chirish
+            const event = e.type === 'touchstart' ? e.touches[0] : e;
+            const rect = activeNode.getBoundingClientRect();
+            offset = {
+                x: event.clientX - rect.left,
+                y: event.clientY - rect.top
+            };
+            window.addEventListener('mousemove', drag);
+            window.addEventListener('touchmove', drag, {passive: false});
+            window.addEventListener('mouseup', endDrag);
+            window.addEventListener('touchend', endDrag);
+        }
+
+        function drag(e) {
+            if (!activeNode) return;
+            const event = e.type === 'touchmove' ? e.touches[0] : e;
+            const rinkRect = rink.getBoundingClientRect();
+            
+            let x = event.clientX - rinkRect.left - offset.x;
+            let y = event.clientY - rinkRect.top - offset.y;
+
+            x = Math.max(0, Math.min(x, rinkRect.width - activeNode.offsetWidth));
+            y = Math.max(0, Math.min(y, rinkRect.height - activeNode.offsetHeight));
+
+            activeNode.style.left = (x / rinkRect.width * 100) + '%';
+            activeNode.style.top = (y / rinkRect.height * 100) + '%';
+            activeNode.style.right = 'auto'; 
+        }
+
+        function endDrag() {
+            if(activeNode) activeNode.style.transition = ''; // Qo'yib yuborganda animatsiyani qaytarish
+            activeNode = null;
+            window.removeEventListener('mousemove', drag);
+            window.removeEventListener('touchmove', drag);
+        }
+
+        // Taktik Animatsiyalar Ma'lumotlar Bazasi
+        const tactics = {
+            powerplay: {
+                desc: "Power Play: Moviy jamoa hujumda 'Umbrella' (Soyabon) taktikasini qo'llamoqda.",
+                positions: {
+                    'B-G': [10, 46], 'B-LD': [70, 46], 'B-RD': [75, 20], 'B-C': [85, 46], 'B-LW': [75, 75], 'B-RW': [85, 20],
+                    'R-G': [90, 46], 'R-LD': [83, 35], 'R-RD': [83, 60], 'R-C': [78, 46], 'R-LW': [50, 20], 'R-RW': [50, 75],
+                    'puck': [70, 44]
+                }
+            },
+            boxdefense: {
+                desc: "Box Defense: Qizil jamoa 'Kvadrat' shaklida darvoza oldida himoyalanmoqda.",
+                positions: {
+                    'B-G': [10, 46], 'B-LD': [65, 30], 'B-RD': [65, 65], 'B-C': [70, 46], 'B-LW': [80, 15], 'B-RW': [80, 80],
+                    'R-G': [90, 46], 'R-LD': [85, 35], 'R-RD': [85, 60], 'R-C': [78, 35], 'R-LW': [78, 60], 'R-RW': [50, 75],
+                    'puck': [65, 28]
+                }
+            },
+            breakout: {
+                desc: "Breakout: Moviy jamoa o'z zonasidan tezkorlik bilan hujumga chiqmoqda.",
+                positions: {
+                    'B-G': [10, 46], 'B-LD': [15, 20], 'B-RD': [15, 75], 'B-C': [25, 46], 'B-LW': [35, 10], 'B-RW': [35, 85],
+                    'R-G': [90, 46], 'R-LD': [55, 30], 'R-RD': [55, 65], 'R-C': [45, 46], 'R-LW': [40, 15], 'R-RW': [40, 75],
+                    'puck': [16, 22]
+                }
+            },
+            forecheck: {
+                desc: "1-2-2 Forecheck: Moviy jamoa raqib zonasida agressiv bosim o'tkazmoqda.",
+                positions: {
+                    'B-G': [10, 46], 'B-LD': [45, 30], 'B-RD': [45, 65], 'B-C': [75, 46], 'B-LW': [65, 20], 'B-RW': [65, 75],
+                    'R-G': [90, 46], 'R-LD': [85, 20], 'R-RD': [85, 75], 'R-C': [78, 46], 'R-LW': [85, 46], 'R-RW': [15, 75],
+                    'puck': [88, 75]
+                }
+            },
+            trap: {
+                desc: "Neutral Zone Trap: Qizil jamoa o'rta zonada raqib hujumini bog'lab qo'ymoqda.",
+                positions: {
+                    'B-G': [10, 46], 'B-LD': [30, 20], 'B-RD': [30, 75], 'B-C': [35, 46], 'B-LW': [45, 15], 'B-RW': [45, 80],
+                    'R-G': [90, 46], 'R-LD': [60, 46], 'R-RD': [52, 30], 'R-C': [52, 65], 'R-LW': [48, 20], 'R-RW': [48, 75],
+                    'puck': [30, 25]
+                }
+            }
+        };
+
+        function applyTactic(type) {
+            const tactic = tactics[type];
+            document.getElementById('tactic-desc').innerText = tactic.desc;
+            
+            for (const [id, pos] of Object.entries(tactic.positions)) {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.style.left = pos[0] + '%';
+                    el.style.top = pos[1] + '%';
+                    el.style.right = 'auto';
+                }
+            }
+        }
+
+        function resetRink() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
